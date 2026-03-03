@@ -1,0 +1,126 @@
+.task-progress {
+  margin-bottom: 30rpx;
+}
+
+.progress-bar {
+  height: 20rpx;
+  background: #f0f0f0;
+  border-radius: 10rpx;
+  overflow: hidden;
+  margin: 20rpx 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+  border-radius: 10rpx;
+  transition: width 0.5s ease;
+}
+
+.progress-text {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+  text-align: center;
+  display: block;
+}
+
+.task-card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+}
+
+.task-card.completed {
+  opacity: 0.7;
+  background: #f9f9f9;
+}
+
+.task-main {
+  display: flex;
+  align-items: flex-start;
+}
+
+.task-checkbox {
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid var(--primary-color);
+  border-radius: 50%;
+  margin-right: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.task-checkbox.checked {
+  background: var(--primary-color);
+  color: #ffffff;
+  font-size: 28rpx;
+}
+
+.task-info {
+  flex: 1;
+}
+
+.task-content {
+  font-size: 30rpx;
+  color: var(--text-color);
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.task-card.completed .task-content {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
+
+.task-category {
+  font-size: 24rpx;
+  color: var(--primary-color);
+  background: rgba(255, 107, 157, 0.1);
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+  display: inline-block;
+}
+
+.task-status {
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #f0f0f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.status-text {
+  font-size: 26rpx;
+  color: var(--success-color);
+}
+
+.complete-time {
+  font-size: 24rpx;
+  color: var(--text-light);
+}
+
+.task-tip {
+  background: linear-gradient(135deg, #FFF5F7, #FFE4ED);
+  text-align: center;
+  padding: 40rpx;
+}
+
+.tip-icon {
+  font-size: 60rpx;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.tip-text {
+  font-size: 28rpx;
+  color: var(--primary-color);
+  line-height: 1.8;
+  white-space: pre-line;
+}

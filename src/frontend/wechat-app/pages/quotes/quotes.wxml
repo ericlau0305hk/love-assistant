@@ -1,0 +1,30 @@
+<view class="container">
+  <view class="quote-generator card">
+    <text class="card-title">💌 定制情话</text>
+    <textarea class="quote-input" 
+              placeholder="输入关键词或场景，AI为你生成专属情话..."
+              bindinput="onInputChange"
+              value="{{customPrompt}}"/>
+    <button class="btn-primary" bindtap="generateCustomQuote">生成情话</button>
+  </view>
+
+  <view class="quote-history">
+    <text class="section-title">历史情话</text>
+    <view class="quote-card {{item.style}}" wx:for="{{quoteHistory}}" wx:key="_id">
+      <text class="quote-text">{{item.content}}</text>
+      <view class="quote-meta">
+        <text class="quote-date">{{item.createdAt}}</text>
+        <text class="quote-tag">{{item.style}}</text>
+      </view>
+      <view class="quote-actions">
+        <button class="action-btn" bindtap="copyQuote" data-content="{{item.content}}">复制</button>
+        <button class="action-btn share" bindtap="shareQuote" data-content="{{item.content}}">分享</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:if="{{quoteHistory.length === 0}}">
+    <text class="empty-text">还没有生成过情话
+点击上方按钮开始创作吧~</text>
+  </view>
+</view>
