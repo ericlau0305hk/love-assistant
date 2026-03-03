@@ -1,0 +1,964 @@
+openapi: 3.0.3
+info:
+  title: Love Assistant API
+  description: 情侣AI助手 - 云开发云函数接口规范
+  version: 1.0.0
+  contact:
+    name: Love Assistant Team
+
+servers:
+  - url: cloud://love-assistant-prod
+    description: 腾讯云开发环境（通过 wx.cloud.callFunction 调用）
+
+# 注意：云开发环境下，所有接口通过 wx.cloud.callFunction({ name: 'function-name', data: {} }) 调用
+# 下方的 paths 为逻辑路径，实际调用时需映射到对应云函数
+
+paths:
+  # ==================== 认证模块 ====================
+  /auth/login:
+    post:
+      summary: 微信登录
+      description: 使用微信 code 换取用户登录态
+      x-cloud-function: auth-login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: 小程序 wx.login 获取的 code
+              required:
+                - code
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: 自定义登录态（可选）
+                      expiresIn:
+                        type: integer
+                        description: token有效期（秒）
+                      user:
+                        $ref: '#/components/schemas/User'
+
+  # ==================== 用户模块 ====================
+  /users/profile:
+    get:
+      summary: 获取用户资料
+      x-cloud-function: users-getProfile
+      security:
+        - cloudAuth: []
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    $ref: '#/components/schemas/User'
+
+    put:
+      summary: 更新用户资料
+      x-cloud-function: users-updateProfile
+      security:
+        - cloudAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname:
+                  type: string
+                  maxLength: 32
+                  description: 昵称
+                interestTags:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 10
+                  description: 兴趣标签
+                budgetPreference:
+                  type: object
+                  properties:
+                    min:
+                      type: integer
+                    max:
+                      type: integer
+                relationshipStyle:
+                  type: string
+                  enum: [romantic, humor, gentle]
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: 更新成功
+                  data:
+                    $ref: '#/components/schemas/User'
+
+  /users/points-history:
+    get:
+      summary: 获取积分历史
+      x-cloud-function: users-getPointsHistory
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PointsHistory'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+
+  # ==================== 礼物模块 ====================
+  /gifts/recommendations:
+    get:
+      summary: 获取推荐礼物列表
+      x-cloud-function: gifts-getRecommendations
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 20
+        - name: occasion
+          in: query
+          schema:
+            type: string
+            enum: [birthday, anniversary, daily]
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Gift'
+                      generatedAt:
+                        type: string
+                        format: date-time
+
+  /gifts/refresh:
+    post:
+      summary: 刷新推荐（强制调用AI）
+      description: 每日最多调用10次
+      x-cloud-function: gifts-refreshRecommendations
+      security:
+        - cloudAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                occasion:
+                  type: string
+                  enum: [birthday, anniversary, daily]
+                specificInterests:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 刷新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Gift'
+        '429':
+          description: 今日刷新次数已用完
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /gifts/{giftId}/status:
+    put:
+      summary: 更新礼物状态
+      x-cloud-function: gifts-updateStatus
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: giftId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [purchased, gifted, feedback]
+              required:
+                - status
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: 状态更新成功
+                  data:
+                    $ref: '#/components/schemas/Gift'
+
+  /gifts/{giftId}/feedback:
+    put:
+      summary: 提交礼物反馈
+      x-cloud-function: gifts-submitFeedback
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: giftId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  description: 评分 1-5
+                comment:
+                  type: string
+                  maxLength: 500
+                  description: 评论
+              required:
+                - rating
+      responses:
+        '200':
+          description: 提交成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: 反馈提交成功
+                  data:
+                    $ref: '#/components/schemas/Gift'
+
+  /gifts/history:
+    get:
+      summary: 获取礼物历史
+      x-cloud-function: gifts-getHistory
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [recommended, purchased, gifted, feedback]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Gift'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+
+  # ==================== 任务模块 ====================
+  /tasks/today:
+    get:
+      summary: 获取今日任务
+      x-cloud-function: tasks-getTodayTask
+      security:
+        - cloudAuth: []
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      task:
+                        $ref: '#/components/schemas/UserTask'
+                      streakDays:
+                        type: integer
+                        description: 连续打卡天数
+                      points:
+                        type: integer
+                        description: 当前积分
+
+  /tasks/{taskId}/complete:
+    post:
+      summary: 完成任务
+      x-cloud-function: tasks-completeTask
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proofType:
+                  type: string
+                  enum: [photo, text, none]
+                proofContent:
+                  type: string
+                  description: 图片云存储路径或文字内容
+      responses:
+        '200':
+          description: 任务完成
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: 任务完成
+                  data:
+                    type: object
+                    properties:
+                      taskId:
+                        type: string
+                      status:
+                        type: string
+                        example: completed
+                      pointsEarned:
+                        type: integer
+                      streakBonus:
+                        type: integer
+                      newStreak:
+                        type: integer
+                      totalPoints:
+                        type: integer
+                      aiComment:
+                        type: string
+
+  /tasks/{taskId}/skip:
+    post:
+      summary: 跳过任务
+      description: 跳过任务会重置连续打卡天数
+      x-cloud-function: tasks-skipTask
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 已跳过
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                    example: 已跳过今日任务
+                  data:
+                    type: object
+                    properties:
+                      taskId:
+                        type: string
+                      status:
+                        type: string
+                        example: skipped
+                      streakReset:
+                        type: boolean
+                      newStreak:
+                        type: integer
+                        example: 0
+
+  /tasks/history:
+    get:
+      summary: 获取任务历史
+      x-cloud-function: tasks-getHistory
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UserTask'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+
+  # ==================== 情话模块 ====================
+  /quotes/today:
+    get:
+      summary: 获取今日情话
+      description: 如果今日未生成，会自动调用AI生成
+      x-cloud-function: quotes-getTodayQuote
+      security:
+        - cloudAuth: []
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    $ref: '#/components/schemas/Quote'
+
+  /quotes/history:
+    get:
+      summary: 获取历史情话
+      x-cloud-function: quotes-getHistory
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: favoriteOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    type: object
+                    properties:
+                      list:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Quote'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+
+  /quotes/{quoteId}/favorite:
+    put:
+      summary: 收藏/取消收藏
+      x-cloud-function: quotes-toggleFavorite
+      security:
+        - cloudAuth: []
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isFavorite:
+                  type: boolean
+              required:
+                - isFavorite
+      responses:
+        '200':
+          description: 操作成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      isFavorite:
+                        type: boolean
+
+  /quotes/generate:
+    post:
+      summary: 手动生成新情话
+      description: 每日最多生成5次
+      x-cloud-function: quotes-generateQuote
+      security:
+        - cloudAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mood:
+                  type: string
+                  description: 心情/氛围
+                occasion:
+                  type: string
+                  description: 场合
+      responses:
+        '200':
+          description: 生成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  data:
+                    $ref: '#/components/schemas/Quote'
+        '429':
+          description: 今日生成次数已用完
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+# ==================== 组件定义 ====================
+components:
+  securitySchemes:
+    cloudAuth:
+      type: apiKey
+      in: header
+      name: X-Cloud-Auth
+      description: 云开发自动注入用户 openid
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          description: 文档ID
+        nickname:
+          type: string
+        avatarUrl:
+          type: string
+        interestTags:
+          type: array
+          items:
+            type: string
+        budgetPreference:
+          type: object
+          properties:
+            min:
+              type: integer
+            max:
+              type: integer
+        relationshipStyle:
+          type: string
+          enum: [romantic, humor, gentle]
+        points:
+          type: integer
+          description: 当前积分
+        streakDays:
+          type: integer
+          description: 连续打卡天数
+        createdAt:
+          type: string
+          format: date-time
+
+    Gift:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+          description: 礼物名称
+        category:
+          type: string
+          description: 分类（美妆/数码/书籍/手工等）
+        description:
+          type: string
+        budgetRange:
+          type: array
+          items:
+            type: integer
+          minItems: 2
+          maxItems: 2
+          example: [300, 400]
+        status:
+          type: string
+          enum: [recommended, purchased, gifted, feedback]
+        aiReason:
+          type: string
+          description: AI推荐理由
+        purchaseLinks:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              url:
+                type: string
+              price:
+                type: integer
+        feedback:
+          type: object
+          properties:
+            rating:
+              type: integer
+              minimum: 1
+              maximum: 5
+            comment:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    UserTask:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+          enum: [sweet, action, memory, challenge]
+        content:
+          type: string
+          description: 任务内容
+        difficulty:
+          type: integer
+          minimum: 1
+          maximum: 3
+        pointsReward:
+          type: integer
+        status:
+          type: string
+          enum: [pending, completed, skipped]
+        proofType:
+          type: string
+          enum: [photo, text, none]
+        proofContent:
+          type: string
+        aiComment:
+          type: string
+          description: AI点评
+        assignedDate:
+          type: string
+          format: date
+        completedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    Quote:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+          description: 情话内容
+        context:
+          type: object
+          properties:
+            weather:
+              type: string
+            temperature:
+              type: integer
+            mood:
+              type: string
+            trigger:
+              type: string
+              enum: [daily_push, manual]
+        isFavorite:
+          type: boolean
+        isShared:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    PointsHistory:
+      type: object
+      properties:
+        id:
+          type: string
+        points:
+          type: integer
+          description: 变动积分（正数增加，负数减少）
+        reason:
+          type: string
+          description: 变动原因
+        referenceType:
+          type: string
+          enum: [task, gift, system]
+        referenceId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 错误码
+        message:
+          type: string
+          description: 错误信息
+        data:
+          type: object
+          nullable: true
+
+# ==================== 错误码定义 ====================
+x-error-codes:
+  - code: 0
+    message: success
+  - code: 40001
+    message: 参数错误
+  - code: 40002
+    message: JSON解析错误
+  - code: 40101
+    message: 未授权
+  - code: 40102
+    message: 登录态过期
+  - code: 40301
+    message: 权限不足
+  - code: 40401
+    message: 资源不存在
+  - code: 42901
+    message: 请求过于频繁或超出限制
+  - code: 50001
+    message: 服务器内部错误
+  - code: 50002
+    message: 数据库错误
+  - code: 50003
+    message: AI服务调用失败
+  - code: 50004
+    message: 微信API调用失败
+
+# ==================== 定时触发器 ====================
+x-scheduled-triggers:
+  - name: daily-quote-generator
+    function: quotes-generateDailyQuote
+    schedule: "0 8 * * * * *"
+    description: 每天 8:00 生成并推送情话
+    
+  - name: daily-task-generator
+    function: tasks-generateDailyTask
+    schedule: "0 9 * * * * *"
+    description: 每天 9:00 生成每日任务
+
+# ==================== 调用示例 ====================
+x-call-examples:
+  javascript: |
+    // 小程序端调用示例
+    // 1. 初始化云开发
+    wx.cloud.init({
+      env: 'love-assistant-prod-xxx'
+    })
+    
+    // 2. 调用云函数
+    wx.cloud.callFunction({
+      name: 'gifts-getRecommendations',  // 对应 x-cloud-function
+      data: {
+        limit: 10,
+        occasion: 'birthday'
+      }
+    }).then(res => {
+      console.log(res.result)
+      // { code: 0, data: { list: [...] } }
+    })

@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="card filter-card">
+    <text class="card-title">预算范围</text>
+    <slider min="50" max="1000" step="50" value="{{budget[1]}}" show-value bindchange="onBudgetChange"/>
+    
+    <text class="card-title">偏好分类</text>
+    <view class="category-list">
+      <view class="tag {{selectedCategories.includes(item) ? 'active' : ''}}" 
+            wx:for="{{categories}}" 
+            wx:key="*this"
+            bindtap="toggleCategory"
+            data-category="{{item}}">
+        {{item}}
+      </view>
+    </view>
+    
+    <button class="btn-primary" bindtap="getRecommendations">获取推荐</button>
+  </view>
+
+  <view class="gift-list">
+    <view class="card gift-item" wx:for="{{gifts}}" wx:key="index">
+      <view class="gift-header">
+        <text class="gift-name">{{item.name}}</text>
+        <text class="gift-price">¥{{item.budget}}</text>
+      </view>
+      <view class="gift-tags">
+        <text class="tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+      </view>
+      <view class="gift-category">分类: {{item.category}}</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,48 @@
+<view class="container">
+  <!-- 欢迎区域 -->
+  <view class="welcome-card">
+    <text class="greeting">{{greeting}}</text>
+    <text class="date">{{currentDate}}</text>
+  </view>
+
+  <!-- 每日情话 -->
+  <view class="card quote-card">
+    <view class="card-header">
+      <text class="card-title">💌 今日情话</text>
+      <text class="refresh" bindtap="refreshQuote">换一句</text>
+    </view>
+    <view class="quote-content">
+      <text class="quote-text">{{todayQuote.content}}</text>
+      <text class="quote-author" wx:if="{{todayQuote.author}}">—— {{todayQuote.author}}</text>
+    </view>
+    <button class="btn-primary share-btn" bindtap="shareQuote">分享情话</button>
+  </view>
+
+  <!-- 今日任务 -->
+  <view class="card task-card">
+    <view class="card-header">
+      <text class="card-title">📋 今日任务</text>
+      <text class="progress">{{completedTasks}}/{{totalTasks}}</text>
+    </view>
+    <view class="task-list">
+      <view class="task-item {{item.completed ? 'completed' : ''}}" 
+            wx:for="{{todayTasks}}" 
+            wx:key="id"
+            bindtap="toggleTask"
+            data-id="{{item.id}}">
+        <view class="task-checkbox {{item.completed ? 'checked' : ''}}"></view>
+        <text class="task-text">{{item.content}}</text>
+      </view>
+    </view>
+    <button class="btn-primary" bindtap="goToTasks">查看全部任务</button>
+  </view>
+
+  <!-- 礼物推荐入口 -->
+  <view class="card gift-card" bindtap="goToGifts">
+    <view class="gift-preview">
+      <text class="card-title">🎁 礼物推荐</text>
+      <text class="gift-desc">为TA挑选一份心意</text>
+      <text class="arrow">→</text>
+    </view>
+  </view>
+</view>

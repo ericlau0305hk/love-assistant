@@ -1,0 +1,9 @@
+{
+  "name": "recommendGift",
+  "version": "1.0.0",
+  "description": "礼物推荐",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

@@ -1,0 +1,96 @@
+# Love Assistant - 系统配置模板
+# 复制此文件为 config.yaml 并填入实际值
+
+# ============================================
+# 1. 微信小程序配置
+# ============================================
+wechat:
+  app_id: "wx_xxxxxxxxxxxxxxxx"           # 小程序 AppID
+  app_secret: "xxxxxxxxxxxxxxxxxxxxxxxx"  # 小程序 AppSecret
+  token: "your_token_here"                # 消息加密 Token（可选）
+  encoding_aes_key: "xxxxxxxxxxxxxxxx"    # 消息加密密钥（可选）
+  
+# ============================================
+# 2. 腾讯云配置
+# ============================================
+tencent_cloud:
+  secret_id: "AKIDxxxxxxxxxxxxxxxx"       # 腾讯云 SecretId
+  secret_key: "xxxxxxxxxxxxxxxxxxxxxxxx"  # 腾讯云 SecretKey
+  region: "ap-shanghai"                   # 服务地域（如 ap-shanghai, ap-beijing）
+  
+  # 云开发环境（如果使用云开发）
+  tcb:
+    env_id: "your-env-id"                 # 云开发环境 ID
+    
+  # COS 对象存储（如果使用腾讯云存储）
+  cos:
+    bucket: "your-bucket-name"            # 存储桶名称
+    region: "ap-shanghai"                 # 存储桶地域
+    
+  # 云函数（如果使用云函数部署后端）
+  scf:
+    namespace: "default"                  # 命名空间
+    
+# ============================================
+# 3. 数据库配置
+# ============================================
+database:
+  # MongoDB（推荐用于存储用户数据、礼物记录等）
+  mongodb:
+    uri: "mongodb://user:pass@host:port/db"
+    database: "love_assistant"
+    
+  # 或 Redis（用于缓存、会话）
+  redis:
+    host: "127.0.0.1"
+    port: 6379
+    password: ""
+    db: 0
+
+# ============================================
+# 4. AI 服务配置
+# ============================================
+ai:
+  # 主 LLM 服务（情话生成、礼物推荐文案等）
+  llm:
+    provider: "openai"                    # 可选: openai, moonshot, minimax
+    api_key: "sk-xxxxxxxxxxxxxxxx"
+    base_url: "https://api.openai.com/v1" # 如需使用代理
+    model: "gpt-4o-mini"                  # 模型名称
+    
+  # 礼物推荐搜索（约会灵感、礼物趋势）
+  search:
+    provider: "tavily"                    # 可选: tavily, serper, custom
+    api_key: "tvly-xxxxxxxxxxxxxxxx"
+    
+# ============================================
+# 5. 推送通知配置
+# ============================================
+notification:
+  # 微信小程序订阅消息
+  wechat_subscribe:
+    template_id_daily: "xxxxxxxxxxxxxxxxxxxxxxxx"  # 每日任务提醒模板ID
+    template_id_gift: "xxxxxxxxxxxxxxxxxxxxxxxx"   # 礼物推荐通知模板ID
+    
+  # 或企业微信机器人（备用通知渠道）
+  wecom_webhook:
+    webhook_url: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxxx"
+
+# ============================================
+# 6. 应用功能配置
+# ============================================
+app:
+  # 每日任务配置
+  daily_task:
+    push_time: "09:00"                    # 每日推送时间
+    task_count: 3                         # 每日任务数量
+    
+  # 礼物推荐配置
+  gift:
+    default_budget_range: [100, 500]      # 默认预算范围（元）
+    categories: ["美妆", "数码", "书籍", "手工", "美食", "体验"]
+    
+  # 情话生成配置
+  love_quote:
+    push_time: "20:00"                    # 每日情话推送时间
+    style: "romantic"                     # 风格: romantic, poetic, humorous

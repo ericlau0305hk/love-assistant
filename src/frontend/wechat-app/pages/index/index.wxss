@@ -1,0 +1,71 @@
+.welcome-card {
+  padding: 40rpx 30rpx;
+  margin-bottom: 30rpx;
+}
+
+.greeting {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: var(--primary-color);
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.date {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.quote-card {
+  background: linear-gradient(135deg, #FF6B9D, #FFB4C8);
+  color: #ffffff;
+}
+
+.quote-card .card-title {
+  color: #ffffff;
+}
+
+.quote-content {
+  padding: 30rpx 0;
+}
+
+.quote-text {
+  font-size: 32rpx;
+  line-height: 1.8;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.quote-author {
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+
+.share-btn {
+  background: rgba(255, 255, 255, 0.2) !important;
+  margin-top: 20rpx;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid var(--border-color);
+}
+
+.task-checkbox {
+  width: 40rpx;
+  height: 40rpx;
+  border: 2rpx solid var(--primary-color);
+  border-radius: 50%;
+  margin-right: 20rpx;
+}
+
+.task-checkbox.checked {
+  background: var(--primary-color);
+}
+
+.task-item.completed .task-text {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
